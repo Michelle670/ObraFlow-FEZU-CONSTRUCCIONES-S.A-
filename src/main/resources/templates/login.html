@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ObraFlow | Acceso</title><link rel="stylesheet" th:href="@{/css/obraflow.css}"><link rel="stylesheet" th:href="@{/css/corporativo.css}"><script th:src="@{/js/corporativo.js}" defer></script></head>
+<body class="login-body">
+<main class="login-shell">
+<section class="login-brand"><div class="brand-mark" aria-hidden="true">OF</div>
+<p class="eyebrow">FEZU CONSTRUCCIONES S. A.</p><h1>ObraFlow</h1>
+<p>Gestión de obras, equipos y operaciones en un solo espacio.</p>
+<div class="brand-rule"></div><small>Plataforma de gestión de proyectos de construcción</small></section>
+<section class="login-form"><p class="eyebrow">ACCESO AL SISTEMA</p><h2>Iniciar sesión</h2>
+<p class="muted">Ingresá tus credenciales para continuar.</p>
+<p role="alert" class="alert error" th:if="${param.error}">No se pudo iniciar sesión. Verificá tus credenciales o consultá al administrador.</p>
+<p role="status" class="alert success" th:if="${param.logout}">Sesión finalizada correctamente.</p>
+<form th:action="@{/login}" method="post">
+<label for="username">Usuario</label><input id="username" name="username" autocomplete="username" required maxlength="100" autofocus>
+<label for="password">Contraseña</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+<button class="primary full" type="submit">Ingresar a ObraFlow</button></form>
+<p class="muted foot">Acceso restringido a usuarios autorizados.</p></section></main></body></html>

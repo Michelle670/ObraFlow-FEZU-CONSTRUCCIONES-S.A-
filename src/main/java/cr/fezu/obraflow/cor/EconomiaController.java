@@ -1,0 +1,36 @@
+package cr.fezu.obraflow.cor;
+import org.springframework.stereotype.Controller;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.ui.Model;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.*;
+@Controller
+public class EconomiaController {
+ private final CoreService core;private final EconomiaService s;private final ComplementosService comp;
+ public EconomiaController(CoreService core,EconomiaService s,ComplementosService comp){this.core=core;this.s=s;this.comp=comp;}
+ private String u(Authentication a){return a.getName();}
+ private String run(Runnable r,RedirectAttributes f,Long o,String page){try{r.run();f.addFlashAttribute("exito","Operación guardada correctamente.");}catch(IllegalArgumentException e){f.addFlashAttribute("error",e.getMessage());}return "redirect:/obras/"+o+"/"+page;}
+ @GetMapping({"/obras/economia","/obras/compras"}) public String selector(Authentication a,Model m,jakarta.servlet.http.HttpServletRequest req){m.addAttribute("usuario",u(a));m.addAttribute("obras",core.listar(u(a),""));m.addAttribute("modulo",req.getServletPath().endsWith("economia")?"economia":"compras");return "cor/selector";}
+ private void base(Authentication a,Model m,Long o){m.addAttribute("usuario",u(a));m.addAttribute("obra",core.obtenerObra(u(a),o));m.addAttribute("propietario",core.esPropietario(u(a)));m.addAttribute("hoy",LocalDate.now());m.addAttribute("vigente",s.vigente(u(a),o));m.addAttribute("presupuestos",s.lista(u(a),o,PresupuestoObra.class));m.addAttribute("partidas",s.lista(u(a),o,PartidaPresupuesto.class));}
+ @GetMapping("/obras/{o}/economia") public String economia(Authentication a,Model m,@PathVariable Long o){base(a,m,o);m.addAttribute("resumen",s.resumen(u(a),o));m.addAttribute("gastos",s.lista(u(a),o,GastoObra.class));m.addAttribute("solicitudes",s.lista(u(a),o,SolicitudCompra.class));return "cor/economia";}
+ @GetMapping("/obras/{o}/compras") public String compras(Authentication a,Model m,@PathVariable Long o){base(a,m,o);m.addAttribute("tickets",core.tickets(u(a),o));m.addAttribute("materiales",comp.materiales(u(a),o));m.addAttribute("solicitudes",s.lista(u(a),o,SolicitudCompra.class));m.addAttribute("ofertas",s.lista(u(a),o,OfertaCompra.class));m.addAttribute("proveedores",s.lista(u(a),o,ProveedorCompra.class));return "cor/compras";}
+ @PostMapping("/obras/{o}/economia/crear") public String crear(Authentication a,RedirectAttributes f,@PathVariable Long o,@RequestParam String moneda,@RequestParam String nombre,@RequestParam String descripcion,@RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate fecha){return run(()->s.crear(u(a),o,moneda,nombre,descripcion,fecha),f,o,"economia");}
+ @PostMapping("/obras/{o}/economia/{id}/version") public String version(Authentication a,RedirectAttributes f,@PathVariable Long o,@PathVariable Long id){return run(()->s.nuevaVersion(u(a),o,id),f,o,"economia");}
+ @PostMapping("/obras/{o}/economia/{id}/partida") public String partida(Authentication a,RedirectAttributes f,@PathVariable Long o,@PathVariable Long id,@RequestParam String codigo,@RequestParam String nombre,@RequestParam String categoria,@RequestParam String unidad,@RequestParam BigDecimal cantidad,@RequestParam BigDecimal costo){return run(()->s.agregarPartida(u(a),o,id,codigo,nombre,categoria,unidad,cantidad,costo),f,o,"economia");}
+ @PostMapping("/obras/{o}/economia/{id}/enviar") public String enviar(Authentication a,RedirectAttributes f,@PathVariable Long o,@PathVariable Long id){return run(()->s.enviar(u(a),o,id),f,o,"economia");}
+ @PostMapping("/obras/{o}/economia/{id}/decidir") public String decidir(Authentication a,RedirectAttributes f,@PathVariable Long o,@PathVariable Long id,@RequestParam boolean aprobar,@RequestParam(defaultValue="") String motivo){return run(()->s.decidir(u(a),o,id,aprobar,motivo),f,o,"economia");}
+ @PostMapping("/obras/{o}/economia/gasto") public String gasto(Authentication a,RedirectAttributes f,@PathVariable Long o,@RequestParam Long partida,@RequestParam(required=false) Long solicitud,@RequestParam String beneficiario,@RequestParam String comprobante,@RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate fecha,@RequestParam BigDecimal importe){return run(()->s.gasto(u(a),o,partida,solicitud,beneficiario,comprobante,fecha,importe),f,o,"economia");}
+ @PostMapping("/obras/{o}/economia/demo") public String demoP(Authentication a,RedirectAttributes f,@PathVariable Long o){return run(()->s.demoPresupuesto(u(a),o),f,o,"economia");}
+ @PostMapping("/obras/{o}/compras/demo") public String demoC(Authentication a,RedirectAttributes f,@PathVariable Long o){return run(()->s.demoCompra(u(a),o),f,o,"compras");}
+ @PostMapping("/obras/{o}/compras/proveedor") public String proveedor(Authentication a,RedirectAttributes f,@PathVariable Long o,@RequestParam String nombre,@RequestParam String contacto){return run(()->s.proveedor(u(a),o,nombre,contacto),f,o,"compras");}
+ @PostMapping("/obras/{o}/compras/solicitud") public String solicitar(Authentication a,RedirectAttributes f,@PathVariable Long o,@RequestParam Long ticket,@RequestParam Long partida,@RequestParam Long material,@RequestParam BigDecimal cantidad,@RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate fecha,@RequestParam String motivo,@RequestParam(defaultValue="false") boolean conformidad){return run(()->s.solicitar(u(a),o,ticket,partida,material,cantidad,fecha,motivo,conformidad),f,o,"compras");}
+ @PostMapping("/obras/{o}/compras/{id}/cotizar") public String cotizar(Authentication a,RedirectAttributes f,@PathVariable Long o,@PathVariable Long id,@RequestParam Long proveedor,@RequestParam String numero,@RequestParam String especificaciones,@RequestParam String condiciones,@RequestParam BigDecimal cantidad,@RequestParam BigDecimal precio,@RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate fecha,@RequestParam String disponibilidad){return run(()->s.cotizar(u(a),o,id,proveedor,numero,especificaciones,condiciones,cantidad,precio,fecha,disponibilidad),f,o,"compras");}
+ @PostMapping("/obras/{o}/compras/{id}/seleccionar") public String seleccionar(Authentication a,RedirectAttributes f,@PathVariable Long o,@PathVariable Long id,@RequestParam Long oferta,@RequestParam(defaultValue="") String referencia){return run(()->s.seleccionar(u(a),o,id,oferta,referencia),f,o,"compras");}
+ @PostMapping("/obras/{o}/compras/{id}/decidir") public String decidirCompra(Authentication a,RedirectAttributes f,@PathVariable Long o,@PathVariable Long id,@RequestParam boolean aprobar,@RequestParam(defaultValue="") String motivo){return run(()->s.aprobarCompra(u(a),o,id,aprobar,motivo),f,o,"compras");}
+ @PostMapping("/obras/{o}/compras/{id}/orden") public String orden(Authentication a,RedirectAttributes f,@PathVariable Long o,@PathVariable Long id){return run(()->s.orden(u(a),o,id),f,o,"compras");}
+ @PostMapping("/obras/{o}/compras/{id}/recibir") public String recibir(Authentication a,RedirectAttributes f,@PathVariable Long o,@PathVariable Long id){return run(()->s.recibir(u(a),o,id),f,o,"compras");}
+}
